@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Wordlist generator.
 
 A flexible command-line wordlist generator for authorized security testing
@@ -20,8 +19,6 @@ import string
 import sys
 from typing import Iterable, Iterator
 
-
-# --- character set helpers ---------------------------------------------------
 
 CHARSET_PRESETS = {
     "lower": string.ascii_lowercase,
@@ -60,14 +57,11 @@ def build_charset(preset: str | None, custom: str | None) -> str:
             chars += CHARSET_PRESETS[name]
     if custom:
         chars += custom
-    # de-duplicate while preserving order
     seen: dict[str, None] = {}
     for c in chars:
         seen.setdefault(c, None)
     return "".join(seen)
 
-
-# --- brute force mode --------------------------------------------------------
 
 def brute_force(charset: str, min_len: int, max_len: int) -> Iterator[str]:
     """Yield every string over `charset` with length in [min_len, max_len]."""
@@ -84,8 +78,6 @@ def count_brute_force(charset: str, min_len: int, max_len: int) -> int:
     n = len(charset)
     return sum(n ** length for length in range(min_len, max_len + 1))
 
-
-# --- mutation mode -----------------------------------------------------------
 
 def case_variations(word: str) -> set[str]:
     """Common case styles for a word."""
@@ -163,8 +155,6 @@ def mutate(
                     yield from emit(pre + base + suf)
 
 
-# --- io ----------------------------------------------------------------------
-
 def read_words(path: str | None, inline: list[str]) -> list[str]:
     words: list[str] = list(inline)
     if path:
@@ -203,8 +193,6 @@ def write_output(lines: Iterator[str], out_path: str | None, limit: int | None) 
     return written
 
 
-# --- cli ---------------------------------------------------------------------
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="wordlist_generator.py",
@@ -223,7 +211,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="mode", required=True)
 
-    # brute
     b = sub.add_parser("brute", help="brute-force charset combinations")
     b.add_argument(
         "-c", "--charset",
@@ -239,7 +226,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="only print how many words would be generated",
     )
 
-    # mutate
     m = sub.add_parser("mutate", help="mutate base words into a targeted list")
     m.add_argument("-w", "--word", action="append", default=[], dest="words",
                    help="base word (repeatable)")
@@ -271,18 +257,14 @@ def main(argv: list[str] | None = None) -> int:
                 total = count_brute_force(charset, args.min, args.max)
                 print(total)
                 return 0
-            
-            # --- ဒီကုဒ်အပိုင်းလေးကို အစားထိုး/ဖြည့်စွက်ပေးပါ ---
-            # အကယ်၍ min နဲ့ max က စာလုံးအရေအတွက်အတိုင်း ဖြစ်နေရင် permutations အနေနဲ့ သုံးမယ်
+
             if args.chars and args.min == len(charset) and args.max == len(charset):
-                # စာလုံးတွေကို နေရာချင်းပဲ လဲပေးမှာဖြစ်ပြီး ပွားမသွားစေရပါဘူး
                 lines = ("".join(p) for p in itertools.permutations(charset))
             else:
                 lines = brute_force(charset, args.min, args.max)
-            # -----------------------------------------------
             
             written = write_output(lines, args.output, args.limit)
-        else:  # mutate
+        else:  
             words = read_words(args.input, args.words)
             if not words:
                 parser.error("provide at least one base word via --word or --input")
